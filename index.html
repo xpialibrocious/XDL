@@ -102,12 +102,12 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:72px 18p
 </main>
 
 <script>
-/* ============ PLACEMENT TABLE ============
-   Order = rank.  Level      = raw name (JSON in /Levels, background in /LevelBackgrounds/<Level>.gif)
-   Tags        = list of strings shown under the level name, e.g. ["Fast Paced", "2 Player"]
-   BadgedLevel = true / false  (small badge on the top-left corner of the box)
-   badgeType   = file name in /BadgeArt without extension (png, webp, gif, jpg, svg), e.g. "Test" -> BadgeArt/Test.png
-   Stat        = the big text on the right side of the box, e.g. "100%"
+/* instructions for dumbass xpiali
+   Order = rank
+   Tags       
+   BadgedLevel = true / false 
+   badgeType   = file name in /BadgeArt without extension
+   Stat        = the big text on the right side of the box
    StatLabel   = (optional) small text under the Stat. Leave it out for "attempts", or use "" for no label */
 const Placements = [
   { Level: "MaybePossiblyThing", Tags: ["Current #1", "Memory", "Fast-Paced", "Ship", "Balanced"], BadgedLevel: true,  badgeType: "AwesomeLevel", Stat: "100%" },
@@ -168,8 +168,6 @@ async function loadLevels(){
   loaded.forEach((d,i)=>{if(d)Object.entries(d).forEach(([k,l])=>out.push({key:k,...l,cfg:Placements[i]}))});
   out.forEach((l,i)=>l.rank=i+1);levels=out;
 }
-
-/* badge art: tries png, webp, gif, jpg, jpeg, svg in order */
 const EXTS=["png","webp","gif","jpg","jpeg","svg"],hasExt=n=>/\.\w+$/.test(n);
 function badgeFail(img){const i=+img.dataset.i+1;if(hasExt(img.dataset.n)||i>=EXTS.length)return img.remove();img.dataset.i=i;img.src=`BadgeArt/${encodeURIComponent(img.dataset.n)}.${EXTS[i]}`}
 
@@ -229,7 +227,6 @@ function setOpen(key){
 }
 function render(){app.innerHTML=levels.length?levels.map(card).join("")+`<div class="nomatch" hidden>${T[lang].nomatch}</div>`:`<div class="empty">☹</div>`;syncOpen();applyFilter()}
 
-/* ============ SEARCH + TAG FILTER ============ */
 const norm=s=>String(s??"").trim().toLowerCase();
 function match(l){
   const names=[norm(l.DisplayName||l.key),norm(l.key)],tg=(l.cfg.Tags||[]).map(norm);
@@ -279,7 +276,6 @@ app.addEventListener("click",e=>{
 app.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("head")){e.preventDefault();const k=e.target.closest(".entry").dataset.key;setOpen(openKey===k?null:k)}});
 addEventListener("hashchange",()=>{const k=decodeURIComponent(location.hash.slice(1));if(k!==(openKey||""))setOpen(levels.some(x=>x.key===k)?k:null)});
 
-/* ============ SONG (Play / Stop buttons in the dropdown) ============ */
 let audio=null;
 function stopSong(){const a=audio;audio=null;if(a){a.pause();a.removeAttribute("src");a.load()}}
 function playSong(l,btn){
