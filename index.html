@@ -73,11 +73,19 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:72px 18p
 .chip[hidden],.entry[hidden],.nomatch[hidden]{display:none}
 .notags,.nomatch{color:var(--muted);font-weight:600}
 .nomatch{text-align:center;margin-top:40px}
-.sbtn{font:600 .72rem "Montserrat",sans-serif;color:var(--head);background:none;border:1px solid var(--line);border-radius:8px;padding:2px 9px;margin-left:4px;cursor:pointer}
-.sbtn:hover{border-color:var(--link)}
+
+.player{position:fixed;right:16px;bottom:16px;z-index:6;display:none;flex-direction:column;gap:6px;width:190px;padding:10px 14px;overflow:hidden;font:700 13px "Montserrat",sans-serif;text-align:left;color:var(--head);background:var(--panel);border:1px solid var(--line);border-radius:18px;cursor:pointer}
+.player.show{display:flex}
+.marq{display:block;margin:0 -14px;overflow:hidden;white-space:nowrap;font-size:.74rem;font-weight:600}
+.marq span{display:inline-block;padding:0 20px}
+.marq.slide{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marq.slide span{animation:slide var(--dur,6s) ease-in-out infinite alternate}
+@keyframes slide{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--shift))}}
+.prow{display:flex;align-items:center;gap:10px}
+.player canvas{width:96px;height:28px;display:block;margin-left:auto}
 
 @media(max-width:760px){.head{flex-direction:column}.thumb{flex-basis:auto;aspect-ratio:16/9}.body{flex-direction:column}.side{align-items:flex-start;text-align:left}.dgrid{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.details,.more i{transition:none}}
+@media(prefers-reduced-motion:reduce){.details,.more i{transition:none}.marq.slide span{animation:none}}
 </style>
 </head>
 <body>
@@ -100,6 +108,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:72px 18p
   </div>
   <div id="app"></div>
 </main>
+<button class="player" id="player" type="button" aria-label="Play or pause song"><span class="marq" id="marq"><span></span></span><span class="prow"><span id="playIcon">▶</span><canvas id="viz" width="192" height="56"></canvas></span></button>
 
 <script>
 /* instructions for dumbass xpiali
@@ -123,8 +132,8 @@ const Placements = [
 ];
 
 const T = {
-  en:{by:"by",id:"Level ID",creators:"Creators",length:"Length",objects:"Objects",diff:"In-Game Difficulty",created:"Creation Date",song:"Newgrounds Song",info:"Level Information",att:"Progress",show:"Show details",less:"Show less",legacy:"Legacy View",none:"No video",search:"Search levels…",tags:"Tags",tagSearch:"Search tags…",clear:"Clear",nomatch:"No levels match your search.",notags:"No tags yet",play:"Play song",stop:"Stop song",nosong:"Song not found",d:{extreme:"Extreme",insane:"Insane",hard:"Hard",medium:"Medium",easy:"Easy"}},
-  fr:{by:"par",id:"ID du niveau",creators:"Créateurs",length:"Durée",objects:"Objets",diff:"Difficulté en jeu",created:"Date de création",song:"Musique Newgrounds",info:"Informations du niveau",att:"progrès",show:"Voir les détails",less:"Réduire",legacy:"Ancienne vue",none:"Pas de vidéo",search:"Rechercher un niveau…",tags:"Tags",tagSearch:"Rechercher un tag…",clear:"Effacer",nomatch:"Aucun niveau ne correspond à votre recherche.",notags:"Aucun tag",play:"Lire la musique",stop:"Arrêter la musique",nosong:"Musique introuvable",d:{extreme:"Extrême",insane:"Insane",hard:"Difficile",medium:"Moyen",easy:"Facile"}}
+  en:{by:"by",id:"Level ID",creators:"Creators",length:"Length",objects:"Objects",diff:"In-Game Difficulty",created:"Creation Date",song:"Newgrounds Song",info:"Level Information",att:"Progress",show:"Show details",less:"Show less",legacy:"Legacy View",none:"No video",search:"Search levels…",tags:"Tags",tagSearch:"Search tags…",clear:"Clear",nomatch:"No levels match your search.",notags:"No tags yet",d:{extreme:"Extreme",insane:"Insane",hard:"Hard",medium:"Medium",easy:"Easy"}},
+  fr:{by:"par",id:"ID du niveau",creators:"Créateurs",length:"Durée",objects:"Objets",diff:"Difficulté en jeu",created:"Date de création",song:"Musique Newgrounds",info:"Informations du niveau",att:"progrès",show:"Voir les détails",less:"Réduire",legacy:"Ancienne vue",none:"Pas de vidéo",search:"Rechercher un niveau…",tags:"Tags",tagSearch:"Rechercher un tag…",clear:"Effacer",nomatch:"Aucun niveau ne correspond à votre recherche.",notags:"Aucun tag",d:{extreme:"Extrême",insane:"Insane",hard:"Difficile",medium:"Moyen",easy:"Facile"}}
 };
 let lang="en",levels=[],openKey=null,qv="";const selTags=new Set();
 try{lang=localStorage.getItem("lang")||"en"}catch(e){}
@@ -206,7 +215,7 @@ function card(l){
       ${row(t.objects,esc(l.Objects))}
       ${row(t.diff,l.DemonDifficulty?esc(diffLabel(l.DemonDifficulty)):"")}
       ${row(t.created,l.CreatedDate?fmtDate(l.CreatedDate):"")}
-      ${l.NgSong?row(t.song,`<a href="https://www.newgrounds.com/audio/listen/${esc(l.NgSong)}" target="_blank" rel="noopener">ID ${esc(l.NgSong)}</a> <button class="sbtn" type="button" data-play>${t.play}</button> <button class="sbtn" type="button" data-stop>${t.stop}</button>`):""}
+      ${l.NgSong?row(t.song,`<a href="https://www.newgrounds.com/audio/listen/${esc(l.NgSong)}" target="_blank" rel="noopener">ID ${esc(l.NgSong)}</a>`):""}
     </div>
   </div></div></div>
 </div></article>`;
@@ -223,7 +232,7 @@ function syncOpen(){
 function setOpen(key){
   openKey=key;syncOpen();
   history.replaceState(null,"",key?"#"+encodeURIComponent(key):location.pathname+location.search);
-  stopSong();
+  const l=levels.find(x=>x.key===key);l?playSong(l):stopSong();
 }
 function render(){app.innerHTML=levels.length?levels.map(card).join("")+`<div class="nomatch" hidden>${T[lang].nomatch}</div>`:`<div class="empty">☹</div>`;syncOpen();applyFilter()}
 
@@ -261,34 +270,67 @@ document.addEventListener("click",e=>{
   const p=e.composedPath(),has=c=>p.some(n=>n.classList&&n.classList.contains(c));
   if(!tagPanel.hidden&&!has("tagpick"))toggleTagPanel(false);
   const o=document.querySelector(".entry.open");
-  if(o&&!p.includes(o)&&!has("controls"))setOpen(null);
+  if(o&&!p.includes(o)&&!has("controls")&&!has("player"))setOpen(null);
 });
 addEventListener("keydown",e=>{if(e.key==="Escape"){toggleTagPanel(false);if(openKey)setOpen(null)}});
 
 app.addEventListener("click",e=>{
   const c=e.target.closest("[data-copy]");
   if(c){try{navigator.clipboard.writeText(c.dataset.copy)}catch(x){}c.textContent="✓";setTimeout(()=>c.textContent="⧉",1000);return}
-  const pl=e.target.closest("[data-play]");
-  if(pl){playSong(levels.find(x=>x.key===pl.closest(".entry").dataset.key),pl);return}
-  if(e.target.closest("[data-stop]")){stopSong();return}
   const h=e.target.closest(".head");if(h){const k=h.closest(".entry").dataset.key;setOpen(openKey===k?null:k)}
 });
 app.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("head")){e.preventDefault();const k=e.target.closest(".entry").dataset.key;setOpen(openKey===k?null:k)}});
 addEventListener("hashchange",()=>{const k=decodeURIComponent(location.hash.slice(1));if(k!==(openKey||""))setOpen(levels.some(x=>x.key===k)?k:null)});
 
-let audio=null;
-function stopSong(){const a=audio;audio=null;if(a){a.pause();a.removeAttribute("src");a.load()}}
-function playSong(l,btn){
-  stopSong();
-  const list=[l.SongUrl,l.NgSong&&`Songs/${l.NgSong}.mp3`,l.NgSong&&`Songs/${l.NgSong}.ogg`].filter(Boolean).map(u=>new URL(u,document.baseURI).href);
-  const a=audio=new Audio();let i=0;a.loop=true;a.volume=.15;
-  const next=()=>{
-    if(audio!==a)return;
-    if(i>=list.length){stopSong();if(btn){btn.textContent=T[lang].nosong;setTimeout(()=>btn.textContent=T[lang].play,1800)}return}
-    a.src=list[i++];a.play().catch(()=>{});
-  };
-  a.addEventListener("error",next);next();
+const pb=document.getElementById("player"),pi=document.getElementById("playIcon"),viz=document.getElementById("viz"),vx=viz.getContext("2d"),marq=document.getElementById("marq"),NB=18,lv=new Array(NB).fill(0);
+let audio=null,ac=null,an=null,fq=null,raf=0,tok=0,pk=.3;
+const unlock=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume().catch(()=>{})}catch(e){}};
+["pointerdown","keydown"].forEach(ev=>addEventListener(ev,unlock,{passive:true}));
+function stopSong(){tok++;cancelAnimationFrame(raf);if(audio){audio.pause();audio.removeAttribute("src");audio.load()}audio=an=null;lv.fill(0);pk=.3;pb.classList.remove("show")}
+function fitMarq(){
+  const d=marq.firstElementChild.scrollWidth-marq.clientWidth;
+  marq.classList.toggle("slide",d>2);
+  marq.style.setProperty("--shift",-d+"px");marq.style.setProperty("--dur",Math.max(4,d/20)+"s");
 }
+function playSong(l){
+  stopSong();
+  const list=[l.SongUrl,l.NgSong&&`Songs/${l.NgSong}.mp3`,l.NgSong&&`Songs/${l.NgSong}.ogg`].filter(Boolean).map(u=>{try{return new URL(u,document.baseURI).href}catch(e){return null}}).filter(Boolean);
+  if(!list.length)return;
+  const b=T[lang].by,nm=l.DisplayName||l.key;marq.firstElementChild.textContent=l.CreatorName?`${nm} ${b[0].toUpperCase()+b.slice(1)} ${l.CreatorName}`:nm;
+  const my=tok,a=audio=new Audio();let i=0;
+  a.loop=true;a.volume=.15;a.preload="auto";pi.textContent="▶";
+  const next=()=>{if(my!==tok)return;if(i>=list.length){stopSong();return}a.src=list[i++];a.play().catch(()=>{})};
+  const show=()=>{if(my!==tok||pb.classList.contains("show"))return;pb.classList.add("show");fitMarq();draw(a,my)};
+  a.addEventListener("error",next);
+  a.addEventListener("loadedmetadata",show);a.addEventListener("canplay",show);
+  a.addEventListener("play",()=>{if(my!==tok)return;pi.textContent="❚❚";cancelAnimationFrame(raf);draw(a,my)});
+  a.addEventListener("pause",()=>{if(my!==tok)return;pi.textContent="▶";cancelAnimationFrame(raf);draw(a,my)});
+  next();
+}
+function draw(a,my){
+  if(my!==tok)return;
+  if(!a._x&&ac&&ac.state==="running"){
+    a._x=1;
+    try{if(new URL(a.src).origin===location.origin){const s=ac.createMediaElementSource(a),gn=ac.createGain();an=ac.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.4;fq=new Uint8Array(an.frequencyBinCount);gn.gain.value=.15;s.connect(an);an.connect(gn);gn.connect(ac.destination);a.volume=1}}catch(e){an=null}
+  }
+  const w=viz.width,h=viz.height,g=3,bw=(w-g*(NB-1))/NB,t=Date.now(),raw=new Array(NB).fill(0);
+  vx.clearRect(0,0,w,h);vx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--head").trim()||"#333";
+  if(an){an.getByteFrequencyData(fq);let mx=0;for(let i=0;i<NB;i++){raw[i]=fq[1+Math.round(Math.pow(i/(NB-1),1.5)*40)]/255;if(raw[i]>mx)mx=raw[i]}pk=Math.max(pk*.995,mx,.2)}
+  for(let i=0;i<NB;i++){
+    let v=.1;
+    if(!a.paused){
+      const s=an?(raw[Math.max(0,i-1)]+2*raw[i]+raw[Math.min(NB-1,i+1)])/4/pk:.5+.3*Math.sin(t/260-i*.6)+.2*Math.sin(t/140+i*.8);
+      v=.1+Math.pow(Math.min(1,Math.max(0,s)),1.2)*.7*(.7+.3*Math.sin(t/240-i*.55));
+    }
+    lv[i]=a.paused?v:lv[i]+(v-lv[i])*(v>lv[i]?.5:.14);
+    const bh=Math.max(4,lv[i]*h),x=i*(bw+g);
+    vx.beginPath();vx.roundRect?vx.roundRect(x,h-bh,bw,bh,bw/2):vx.rect(x,h-bh,bw,bh);vx.fill();
+  }
+  if(!a.paused)raf=requestAnimationFrame(()=>draw(a,my));
+}
+pb.onclick=()=>{if(audio)audio.paused?audio.play().catch(()=>{}):audio.pause()};
+addEventListener("blur",()=>audio&&audio.pause());
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&audio)audio.pause()});
 
 loadLevels().then(()=>{
   buildTags();render();
